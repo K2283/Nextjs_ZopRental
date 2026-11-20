@@ -1,8 +1,24 @@
+
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f8fafc;
+  --foreground: #172033;
+  --surface: #ffffff;
+  --surface-secondary: #f1f5f9;
+  --border-color: #e2e8f0;
+  --muted-text: #64748b;
+  --primary: #2563eb;
+}
+
+[data-theme="dark"] {
+  --background: #111827;
+  --foreground: #f1f5f9;
+  --surface: #1f2937;
+  --surface-secondary: #273449;
+  --border-color: #374151;
+  --muted-text: #a1a1aa;
+  --primary: #60a5fa;
 }
 
 @theme inline {
@@ -12,15 +28,79 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--background);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Shared theme styles */
+.theme-bg {
+  background-color: var(--background);
+}
+
+.theme-surface {
+  background-color: var(--surface);
+}
+
+.theme-secondary {
+  background-color: var(--surface-secondary);
+}
+
+.theme-text {
+  color: var(--foreground);
+}
+
+.theme-muted {
+  color: var(--muted-text);
+}
+
+.theme-border {
+  border-color: var(--border-color);
+}
+
+/* Dark mode support for existing Tailwind classes */
+@layer utilities {
+  [data-theme="dark"] .bg-white {
+    background-color: var(--surface);
+  }
+
+  [data-theme="dark"] .bg-gray-50,
+  [data-theme="dark"] .bg-gray-100 {
+    background-color: var(--background);
+  }
+
+  [data-theme="dark"] .text-gray-900,
+  [data-theme="dark"] .text-gray-800,
+  [data-theme="dark"] .text-gray-700 {
+    color: var(--foreground);
+  }
+
+  [data-theme="dark"] .text-gray-600,
+  [data-theme="dark"] .text-gray-500 {
+    color: var(--muted-text);
+  }
+
+  [data-theme="dark"] .border-gray-200,
+  [data-theme="dark"] .border-gray-300 {
+    border-color: var(--border-color);
+  }
+
+  [data-theme="dark"] input,
+  [data-theme="dark"] textarea,
+  [data-theme="dark"] select {
+    background-color: var(--surface-secondary);
+    color: var(--foreground);
+    border-color: var(--border-color);
+  }
+
+  [data-theme="dark"] input::placeholder,
+  [data-theme="dark"] textarea::placeholder {
+    color: var(--muted-text);
+  }
 }
