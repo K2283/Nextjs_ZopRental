@@ -15,7 +15,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Clean input
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanName || !cleanEmail || !password.trim()) {
@@ -47,8 +46,6 @@ export async function POST(request: Request) {
 
     // Hash password
     const passwordHash = await bcrypt.hash(password, 12);
-
-    // Insert user into MySQL
     const [result] = await pool.execute<ResultSetHeader>(`INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)`,
                       [cleanName, cleanEmail, passwordHash]);
     return NextResponse.json(
@@ -65,7 +62,7 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
-    if (typeof error === "object" && error !== null && "code" in error && error.code === "ER_DUP_ENTRY"){
+    if(typeof error === "object" && error !== null && "code" in error && error.code === "ER_DUP_ENTRY"){
       return NextResponse.json(
         {
           success: false,

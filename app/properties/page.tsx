@@ -1,14 +1,18 @@
+
 import Link from "next/link";
-import { getCachedProperties } from "@/lib/cache";
 import PropertiesList from "../../components/PropertiesList";
 import ThemeToggle from "@/components/ThemeToggle";
 import LogoutButton from "@/components/LogoutButton";
+import PropertiesAutoRefresh from "@/components/PropertiesAutoRefresh";
+import { getCachedPaginatedProperties } from "@/lib/cache";
 
 export default async function PropertiesPage() {
-  const properties = await getCachedProperties();
+  const result = await getCachedPaginatedProperties(1, 10,"All","","default");
 
   return (
     <main className="min-h-screen">
+      <PropertiesAutoRefresh />
+
       <nav className="border-b border-gray-200 bg-white px-5 py-4">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <h2 className="text-xl font-bold text-blue-600">
@@ -27,10 +31,9 @@ export default async function PropertiesPage() {
       </nav>
 
       <PropertiesList
-        properties={properties.map((property) => ({
-          ...property,
-          monthly_rent: Number(property.monthly_rent),
-        }))}
+        initialProperties={result.data}
+        initialCities={result.cities}
+        initialPagination={result.pagination}
       />
     </main>
   );

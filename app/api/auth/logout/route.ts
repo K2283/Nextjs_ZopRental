@@ -10,7 +10,7 @@ export async function POST() {
     const cookieStore = await cookies();
     const sessionToken = cookieStore.get("rentease_session")?.value;
 
-    // Delete the session from the database
+    // Deletesession
     if (sessionToken) {
       const tokenHash = createHash("sha256")
         .update(sessionToken)
@@ -22,9 +22,8 @@ export async function POST() {
       );
     }
 
-    // Remove the session cookie from the browser
+    // Removesession browser
     cookieStore.delete("rentease_session");
-
     return NextResponse.json(
       {
         success: true,
@@ -34,7 +33,6 @@ export async function POST() {
     );
   } catch (error) {
     console.error("Logout error:", error);
-
     return NextResponse.json(
       {
         success: false,

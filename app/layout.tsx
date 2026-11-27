@@ -1,4 +1,4 @@
-
+import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   description: "Find your perfect rental home with ZopRental Homes.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
@@ -29,7 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-screen flex flex-col">
         <ThemeProvider>
-          <SessionMonitor />
+          <Suspense fallback={null}>
+            <SessionMonitor/>
+          </Suspense>
           {children}
         </ThemeProvider>
       </body>

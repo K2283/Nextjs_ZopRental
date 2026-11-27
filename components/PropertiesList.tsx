@@ -1,8 +1,7 @@
 
-
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface Property {
   id: number;
@@ -15,47 +14,131 @@ interface Property {
   description?: string | null;
 }
 
+interface Pagination {
+  page: number;
+  limit: number;
+  totalRecords: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+interface PropertiesListProps {
+  initialProperties: Property[];
+  initialCities: string[];
+  initialPagination: Pagination;
+}
+
 export default function PropertiesList({
-  properties,
-}: {
-  properties: Property[];
-}) {
+  initialProperties,
+  initialCities,
+  initialPagination,
+}: PropertiesListProps) {
+  const [properties, setProperties] = useState(initialProperties);
+  const [cities] = useState(initialCities);
+  const [pagination, setPagination] = useState(initialPagination);
+
   const [search, setSearch] = useState("");
   const [selectedCity, setSelectedCity] = useState("All");
   const [sortOrder, setSortOrder] = useState("default");
 
-  const cities = useMemo(
-    () => ["All", ...Array.from(new Set(properties.map((p) => p.city)))],
-    [properties]
-  );
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const filteredProperties = useMemo(() => {
-    let result = properties.filter((property) => {
-      const searchText = search.toLowerCase();
+  const firstRender = useRef(true);
 
-      const matchesSearch =
-        property.title.toLowerCase().includes(searchText) ||
-        property.city.toLowerCase().includes(searchText) ||
-        property.address.toLowerCase().includes(searchText);
-
-      const matchesCity =
-        selectedCity === "All" || property.city === selectedCity;
-
-      return matchesSearch && matchesCity;
-    });
-
-    if (sortOrder === "low-high") {
-      result = [...result].sort(
-        (a, b) => a.monthly_rent - b.monthly_rent
-      );
-    } else if (sortOrder === "high-low") {
-      result = [...result].sort(
-        (a, b) => b.monthly_rent - a.monthly_rent
-      );
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
     }
 
-    return result;
-  }, [properties, search, selectedCity, sortOrder]);
+    const controller = new AbortController();
+
+    // Debounce text search to avoid an API request on every keystroke.
+    const timer = setTimeout(async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const params = new URLSearchParams({
+          page: String(pagination.page),
+          limit: String(pagination.limit),
+          city: selectedCity,
+          search,
+          sort: sortOrder,
+        });
+
+        const response = await fetch(
+          `/api/properties?${params.toString()}`,
+          { signal: controller.signal }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Unable to load properties");
+        }
+
+        setProperties(result.data);
+        setPagination(result.pagination);
+      } catch (err) {
+        if (err instanceof Error && err.name !== "AbortError") {
+          setError(err.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    pagination.page,
+    pagination.limit,
+    selectedCity,
+    search,
+    sortOrder,
+  ]);
+
+  const changeCity = (city: string) => {
+    setSelectedCity(city);
+    setPagination((current) => ({ ...current, page: 1 }));
+  };
+
+  const changeSearch = (value: string) => {
+    setSearch(value);
+    setPagination((current) => ({ ...current, page: 1 }));
+  };
+
+  const changeSort = (value: string) => {
+    setSortOrder(value);
+    setPagination((current) => ({ ...current, page: 1 }));
+  };
+
+  const goToPage = (page: number) => {
+    if (
+      page >= 1 &&
+      page <= pagination.totalPages &&
+      page !== pagination.page
+    ) {
+      setPagination((current) => ({ ...current, page }));
+    }
+  };
+
+  const startRecord =
+    pagination.totalRecords === 0
+      ? 0
+      : (pagination.page - 1) * pagination.limit + 1;
+
+  const endRecord = Math.min(
+    pagination.page * pagination.limit,
+    pagination.totalRecords
+  );
 
   return (
     <section className="mx-auto w-full max-w-7xl px-5 py-10">
@@ -73,31 +156,31 @@ export default function PropertiesList({
         </p>
       </div>
 
-      {/* Search and filters */}
-      <div className="mb-8 grid grid-cols-1 gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:grid-cols-3">
+      <div className="mb-8 grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm md:grid-cols-3">
         <input
           type="text"
           placeholder="Search by title, city or address..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => changeSearch(e.target.value)}
           className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-blue-500"
         />
 
         <select
           value={selectedCity}
-          onChange={(e) => setSelectedCity(e.target.value)}
+          onChange={(e) => changeCity(e.target.value)}
           className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-blue-500"
         >
+          <option value="All">All Cities</option>
           {cities.map((city) => (
             <option key={city} value={city}>
-              {city === "All" ? "All Cities" : city}
+              {city}
             </option>
           ))}
         </select>
 
         <select
           value={sortOrder}
-          onChange={(e) => setSortOrder(e.target.value)}
+          onChange={(e) => changeSort(e.target.value)}
           className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-blue-500"
         >
           <option value="default">Sort by: Default</option>
@@ -106,19 +189,30 @@ export default function PropertiesList({
         </select>
       </div>
 
-      <div className="mb-5 flex items-center justify-between">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-gray-900">
           Rental Listings
         </h2>
 
         <span className="text-sm text-gray-600">
-          {filteredProperties.length} properties found
+          Showing {startRecord}–{endRecord} of {pagination.totalRecords} properties
         </span>
       </div>
 
-      {/* Property cards */}
-      {filteredProperties.length === 0 ? (
-        <div className="rounded-2xl border border-gray-200 bg-white py-16 text-center">
+      {error && (
+        <div className="mb-5 rounded-lg bg-red-50 p-4 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      {loading && (
+        <p className="mb-4 text-sm text-blue-600">
+          Loading properties...
+        </p>
+      )}
+
+      {!loading && properties.length === 0 ? (
+        <div className="rounded-xl border border-gray-200 bg-white py-16 text-center">
           <h3 className="text-xl font-semibold text-gray-900">
             No properties found
           </h3>
@@ -128,12 +222,12 @@ export default function PropertiesList({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredProperties.map((property) => (
+          {properties.map((property) => (
             <article
               key={property.id}
-              className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+              className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md"
             >
-              <div className="flex h-36 items-center justify-center bg-linear-to-br from-blue-100 to-indigo-100">
+              <div className="flex h-36 items-center justify-center bg-blue-50">
                 <span className="text-5xl">🏠</span>
               </div>
 
@@ -152,7 +246,7 @@ export default function PropertiesList({
                   📍 {property.address}, {property.city}
                 </p>
 
-                <div className="mb-4 flex gap-5 border-y border-gray-200 py-3 text-sm text-gray-700">
+                <div className="mb-4 flex flex-wrap gap-4 border-y border-gray-200 py-3 text-sm text-gray-700">
                   <span>🛏️ {property.bedrooms} Bedrooms</span>
                   <span>🛁 {property.bathrooms} Bathrooms</span>
                 </div>
@@ -178,6 +272,44 @@ export default function PropertiesList({
               </div>
             </article>
           ))}
+        </div>
+      )}
+
+      {pagination.totalPages > 1 && (
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
+          <button
+            onClick={() => goToPage(pagination.page - 1)}
+            disabled={!pagination.hasPreviousPage || loading}
+            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Previous
+          </button>
+
+          {Array.from(
+            { length: pagination.totalPages },
+            (_, index) => index + 1
+          ).map((page) => (
+            <button
+              key={page}
+              onClick={() => goToPage(page)}
+              disabled={loading}
+              className={`h-10 min-w-10 rounded-lg border px-3 text-sm font-medium ${
+                pagination.page === page
+                  ? "border-blue-600 bg-blue-600 text-white"
+                  : "border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+              }`}
+            >
+              {page}
+            </button>
+          ))}
+
+          <button
+            onClick={() => goToPage(pagination.page + 1)}
+            disabled={!pagination.hasNextPage || loading}
+            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Next
+          </button>
         </div>
       )}
     </section>

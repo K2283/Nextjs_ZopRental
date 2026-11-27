@@ -16,7 +16,7 @@ interface UserRow extends RowDataPacket {
   is_active: number;
 }
 
-const SESSION_DURATION = 60 * 1000;
+const SESSION_DURATION =  24 * 60 * 60 * 1000;
 
 export async function POST(request: Request) {
   try {

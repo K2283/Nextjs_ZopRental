@@ -4,14 +4,13 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-const SESSION_CHECK_INTERVAL = 5 * 1000;
-const IDLE_TIMEOUT = 60 * 1000;
+const SESSION_CHECK_INTERVAL = 30 * 60* 1000;
+const IDLE_TIMEOUT = 5 * 60 * 1000;
 
 export default function SessionMonitor() {
   const pathname = usePathname();
 
   useEffect(() => {
-    // Don't monitor login and registration pages.
     if (pathname === "/login" || pathname === "/register") {
       return;
     }
@@ -22,11 +21,9 @@ export default function SessionMonitor() {
 
     const logout = async () => {
       if (stopped) return;
-
       stopped = true;
       clearTimeout(idleTimer);
       clearInterval(checkInterval);
-
       try {
         await fetch("/api/auth/logout", {
           method: "POST",
@@ -41,13 +38,11 @@ export default function SessionMonitor() {
 
     const checkSession = async () => {
       if (stopped) return;
-
       try {
         const response = await fetch("/api/auth/me", {
           method: "GET",
           cache: "no-store",
         });
-
         if (response.status === 401) {
           await logout();
         }
@@ -55,23 +50,15 @@ export default function SessionMonitor() {
         console.error("Session check failed:", error);
       }
     };
-
     const resetIdleTimer = () => {
       if (stopped) return;
-
       clearTimeout(idleTimer);
       idleTimer = setTimeout(() => {
         void logout();
       }, IDLE_TIMEOUT);
     };
 
-    const events = [
-      "mousemove",
-      "keydown",
-      "click",
-      "scroll",
-      "touchstart",
-    ];
+    const events = ["mousemove","keydown","click","scroll","touchstart"];
 
     const handleActivity = () => {
       resetIdleTimer();
@@ -79,16 +66,13 @@ export default function SessionMonitor() {
 
     const initialize = async () => {
       await checkSession();
-
       if (stopped) return;
-
       resetIdleTimer();
-
       events.forEach((event) => {
         window.addEventListener(event, handleActivity);
       });
 
-      // Check server-side session expiry every 5 seconds.
+      // Check server-side session expiry every 5 sec
       checkInterval = setInterval(() => {
         void checkSession();
       }, SESSION_CHECK_INTERVAL);
@@ -106,6 +90,5 @@ export default function SessionMonitor() {
       });
     };
   }, [pathname]);
-
   return null;
 }

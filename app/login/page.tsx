@@ -63,9 +63,7 @@ export default function LoginPage() {
         )}
 
         <label className="block mb-2 font-medium">Email</label>
-        <input
-          type="email"
-          value={email}
+        <input type="email" value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
           className="w-full rounded-lg border p-3 mb-4"
@@ -91,9 +89,9 @@ export default function LoginPage() {
         </button>
 
         <p className="mt-6 text-center text-sm text-gray-600">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link href="/register" className="text-blue-600 font-semibold">
-            Register
+          Register
           </Link>
         </p>
       </form>

@@ -37,7 +37,7 @@ export async function getCurrentUser() {
        WHERE s.token_hash = ?
          AND s.expires_at > CURRENT_TIMESTAMP
          AND s.last_activity_at >
-          DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 MINUTE)
+          DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 5 MINUTE)
          AND u.is_active = TRUE
        LIMIT 1`,
       [tokenHash]
@@ -53,7 +53,7 @@ export async function getCurrentUser() {
       return null;
     }
 
-    // Update the user's last activity time
+    // Update user last activity time
     await pool.execute(
       `UPDATE sessions
        SET last_activity_at = CURRENT_TIMESTAMP

@@ -1,40 +1,65 @@
 
-
 "use client";
 
 import {
   createContext,
   useContext,
   useEffect,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
 type Theme = "light" | "dark";
+
+const STORAGE_KEY = "zoprental-theme";
+const CHANGE_EVENT = "zoprental-theme-change";
 
 const ThemeContext = createContext<{
   theme: Theme;
   toggleTheme: () => void;
 } | null>(null);
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
+function getTheme(): Theme {
+  const savedTheme = localStorage.getItem(STORAGE_KEY);
+
+  return savedTheme === "dark" ? "dark" : "light";
+}
+
+function getServerTheme(): Theme {
+  return "light";
+}
+
+function subscribe(callback: () => void) {
+  window.addEventListener(CHANGE_EVENT, callback);
+  window.addEventListener("storage", callback);
+
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+export function ThemeProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const theme = useSyncExternalStore(
+    subscribe,
+    getTheme,
+    getServerTheme
+  );
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem("zoprental-theme");
-
-    if (savedTheme === "dark" || savedTheme === "light") {
-      setTheme(savedTheme);
-      document.documentElement.dataset.theme = savedTheme;
-    }
-  }, []);
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   const toggleTheme = () => {
     const nextTheme = theme === "light" ? "dark" : "light";
 
-    setTheme(nextTheme);
-    document.documentElement.dataset.theme = nextTheme;
-    localStorage.setItem("zoprental-theme", nextTheme);
+    localStorage.setItem(STORAGE_KEY, nextTheme);
+
+    window.dispatchEvent(new Event(CHANGE_EVENT));
   };
 
   return (
